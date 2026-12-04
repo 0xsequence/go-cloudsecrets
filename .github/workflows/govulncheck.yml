@@ -9,8 +9,6 @@ on:
     paths:
       - "go.mod"
       - "go.sum"
-      - "tools/go.mod"
-      - "tools/go.sum"
   workflow_dispatch:
 
 permissions: {}
@@ -27,7 +25,7 @@ jobs:
       matrix:
         dir:
           - "."
-          - "tools"
+          # tools/ only declares tool dependencies: no packages to scan.
     env:
       GOFLAGS: -mod=readonly
     defaults:
@@ -44,5 +42,8 @@ jobs:
       - name: Install govulncheck (pinned; the Go checksum database verifies it)
         env:
           GOFLAGS: ''
-        run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+        # govulncheck v1.10.0 needs Go 1.26 and setup-go exports
+        # GOTOOLCHAIN=local, so let this install download that toolchain
+        # (checksum-verified like any module).
+        run: GOTOOLCHAIN=auto go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
       - run: govulncheck ./...
